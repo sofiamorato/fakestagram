@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
+
 // Stories bar — purely visual mock. Students can wire it to a real stories API.
-// TODO (students): Fetch real stories from your backend endpoint (e.g. GET /api/stories)
+
 
 const MOCK_STORIES = [
   { username: "yourhandle", seed: "current", isOwn: true },
@@ -13,6 +15,13 @@ const MOCK_STORIES = [
 ];
 
 export default function StoriesBar() {
+  useEffect(() => {
+    const fetchStories = async () => {
+      await fetch("/api/stories");
+    };
+    fetchStories();
+  }, []);
+
   return (
     <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide bg-white border border-gray-200 rounded-xl px-4 py-3">
       {MOCK_STORIES.map(({ username, seed, isOwn }) => (

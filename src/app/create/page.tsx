@@ -2,6 +2,8 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useUploadThing } from "@/lib/uploadthing";
 
 type Tab = "post" | "reel";
 
@@ -15,19 +17,22 @@ export default function CreatePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  const { startUpload } = useUploadThing(
+    tab === "post" ? "imageUploader" : "videoUploader"
+  );
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    // Show a local preview so the user can see what they picked
     setPreview(URL.createObjectURL(file));
-
-    // TODO: Upload the file to UploadThing here and save the returned URL.
-    // 1. Install: npm install uploadthing @uploadthing/react
-    // 2. Create your file router at /src/app/api/uploadthing/core.ts
-    // 3. Upload and save the URL:
-    //      const [result] = await uploadFiles("imageUploader", { files: [file] });
-    //      setUploadedUrl(result.url);
+    toast("Subiendo archivo...");
+    const result = await startUpload([file]);
+    if (result?.[0]?.url) {
+      setUploadedUrl(result[0].url);
+      toast.success("Archivo subido con éxito");
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -39,23 +44,19 @@ export default function CreatePage() {
 
     try {
       if (tab === "post") {
-        // TODO: Replace `preview` with the real URL returned by UploadThing after upload.
-        // TODO: Change the URL below to your real backend endpoint.
-        // Example: fetch("https://your-api.com/posts", { method: "POST", ... })
         await fetch("/api/posts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageUrl: preview, caption, location }),
+          body: JSON.stringify({ imageUrl: uploadedUrl ?? preview, caption, location }),
         });
+        toast.success("Post creado con éxito");
       } else {
-        // TODO: Replace `preview` with the real URL returned by UploadThing after upload.
-        // TODO: Change the URL below to your real backend endpoint.
-        // Example: fetch("https://your-api.com/reels", { method: "POST", ... })
         await fetch("/api/reels", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ videoUrl: preview, thumbnailUrl: preview, caption, audioTrack }),
+          body: JSON.stringify({ videoUrl: uploadedUrl ?? preview, thumbnailUrl: uploadedUrl ?? preview, caption, audioTrack }),
         });
+        toast.success("Reel creado con éxito");
       }
 
       router.push("/");
@@ -71,12 +72,11 @@ export default function CreatePage() {
     <div className="max-w-lg mx-auto px-4 py-8">
       <h1 className="text-xl font-bold mb-6">Create new {tab}</h1>
 
-      {/* Tabs */}
       <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
         {(["post", "reel"] as Tab[]).map((t) => (
           <button
             key={t}
-            onClick={() => { setTab(t); setPreview(null); }}
+            onClick={() => { setTab(t); setPreview(null); setUploadedUrl(null); }}
             className={`flex-1 py-2 rounded-lg text-sm font-semibold capitalize transition-colors ${
               tab === t ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"
             }`}
@@ -87,7 +87,6 @@ export default function CreatePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        {/* File picker */}
         <div
           onClick={() => fileRef.current?.click()}
           className="border-2 border-dashed border-gray-300 rounded-xl aspect-square flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors overflow-hidden"
@@ -108,7 +107,6 @@ export default function CreatePage() {
               <p className="text-xs">
                 {tab === "post" ? "JPEG, PNG, WEBP" : "MP4, MOV"}
               </p>
-              {/* TODO: Replace this area with <UploadDropzone> from @uploadthing/react */}
             </div>
           )}
         </div>
@@ -120,7 +118,6 @@ export default function CreatePage() {
           className="hidden"
         />
 
-        {/* Caption */}
         <div>
           <label className="block text-sm font-medium mb-1.5">Caption</label>
           <textarea

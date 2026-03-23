@@ -13,17 +13,16 @@ export default function MessageThreadPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // TODO: Change the URLs below to your real backend endpoints.
-    // Example:
-    //   fetch(`https://your-api.com/messages/${id}`)
-    //   fetch("https://your-api.com/messages")
-    Promise.all([
-      fetch(`/api/messages/${id}`).then((res) => res.json()),
-      fetch("/api/messages").then((res) => res.json()),
-    ]).then(([conv, list]) => {
+    const fetchData = async () => {
+      const [conv, list] = await Promise.all([
+        fetch(`/api/messages/${id}`).then((res) => res.json()),
+        fetch("/api/messages").then((res) => res.json()),
+      ]);
       setConversation(conv);
       setConversations(list);
-    }).finally(() => setLoading(false));
+      setLoading(false);
+    };
+    fetchData();
   }, [id]);
 
   if (loading) return <div className="flex justify-center py-20 text-gray-400">Loading…</div>;
